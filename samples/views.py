@@ -528,6 +528,9 @@ def lysate_batch_assign_powder(request):
 			
 			ticked_checkboxes = request.POST.getlist('powder_sample_checkboxes[]')
 			layout_ids, powder_sample_ids =layout_and_content_lists(ticked_checkboxes)
+			# layout deletes and recreates controls, which would orphan existing lysates
+			if 'assign_and_layout' in request.POST and lysate_batch.has_lysates():
+				return HttpResponse(f'{lysate_batch_name} already has lysates, so layout cannot be redone.')
 			# validate number of selections
 			total_wells = lysate_batch.num_controls() + len(layout_ids) + len(powder_sample_ids)
 			# now that all powder samples are assigned from preweighted LysateBatchLayout elements, there should be no powder_sample_ids without layout_ids

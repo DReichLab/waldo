@@ -1215,17 +1215,12 @@ class LysateBatch(Timestamped):
 	
 	# assign LysateBatchLayout elements
 	def assign_powder_samples(self, layout_element_ids, user):
-		DEFAULT_ROW = 'A'
-		DEFAULT_COLUMN = 1
 		print(f'assign_powder_samples layout_element_ids {layout_element_ids}')
-		
+
 		powder_batch_ids = [] # to update powder batch status
 		for lysate_batch_layout in LysateBatchLayout.objects.filter(id__in=layout_element_ids):
 			lysate_batch_layout.lysate_batch = self
-			if lysate_batch_layout.row is None:
-				lysate_batch_layout.row = DEFAULT_ROW
-			if lysate_batch_layout.column is None:
-				lysate_batch_layout.column = DEFAULT_COLUMN
+			# well positions are left as they are, including NULL, until layout assigns them
 			lysate_batch_layout.save(save_user = user)
 			
 			if lysate_batch_layout.powder_sample.powder_batch not in powder_batch_ids:
@@ -1239,9 +1234,14 @@ class LysateBatch(Timestamped):
 		existing_controls = LysateBatchLayout.objects.filter(lysate_batch=self, control_type__isnull=False)
 		return existing_controls.count()
 	
+	def has_lysates(self):
+		return LysateBatchLayout.objects.filter(lysate_batch=self, lysate__isnull=False).exists()
+	
 	# assign a layout, one powder sample or control per position
 	# this is the layout to produce lysate
 	def assign_layout(self, user):
+		if self.has_lysates():
+			raise ValueError(f'{self.batch_name} already has lysates. Remove them before running layout again.')
 		control_types = EXTRACT_AND_LIBRARY_CONTROLS
 		# sort powder batches by lowest sample ID, then powder batch by reich lab id
 		# powder batches are grouped together, and sample numbers are ascending
