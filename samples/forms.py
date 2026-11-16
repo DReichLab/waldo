@@ -432,7 +432,8 @@ class ExtractionBatchForm(UserModelForm):
 			self.fields[field].disabled = True
 			
 class ExtractForm(UserModelForm):
-	well_position = forms.CharField(disabled=True)
+	# manual batches have layout elements without well positions
+	well_position = forms.CharField(disabled=True, required=False)
 	fluidx_barcode = forms.CharField(disabled=True, required=False)
 	class Meta:
 		model = Extract
