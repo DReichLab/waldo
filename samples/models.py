@@ -2480,10 +2480,13 @@ class LibraryBatch(Timestamped):
 				self.assign_extract(None, position.row, position.column, library_negative_control_type, user=user)
 			elif id_to_parse == 'Contl.Positive':
 				LibraryBatchLayout.objects.create(library_batch=self, extract=None, control_type=library_positive_control_type, row=position.row, column=position.column)
-			elif len(id_to_parse) > 0:
+			elif len(id_to_parse) > 0 and id_to_parse.isdigit():
 				raw_sample_id = id_to_parse
 				sample = Sample.objects.get(id=raw_sample_id)
 				extract = sample.originating_extract(external_extraction_lab)
+				self.assign_extract(extract, position.row, position.column, user=user)
+			else: # explicit extract_id
+				extract = Extract.objects.get(extract_id=id_to_parse)
 				self.assign_extract(extract, position.row, position.column, user=user)
 
 		self.rotated = rotate_controls or rotate
