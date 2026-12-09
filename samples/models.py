@@ -2737,6 +2737,7 @@ class LibraryBatchLayout(TimestampedWellPosition):
 	def spreadsheet_header(cumulative=False):
 		headers = ['well_position-',
 			'reich_lab_library_id-',
+			'ul_extract_used',
 			'p5_index',
 			'p7_index',
 			'p5_barcode',
@@ -2759,6 +2760,7 @@ class LibraryBatchLayout(TimestampedWellPosition):
 	def to_spreadsheet_row(self, cumulative=False):
 		values = [ str(self),
 			get_value(self.library, 'reich_lab_library_id'),
+			get_value(self, 'ul_extract_used'),
 			get_value(self.library, 'p5_index', 'label'),
 			get_value(self.library, 'p7_index', 'label'),
 			get_value(self.library, 'p5_barcode', 'label'),
@@ -2791,6 +2793,12 @@ class LibraryBatchLayout(TimestampedWellPosition):
 		if self.library.reich_lab_library_id != reich_lab_library_id:
 			raise ValueError(f'reich_lab_library_id mismatch {self.library.reich_lab_library_id} {reich_lab_library_id}')
 		library = self.library
+		# ul_extract_used is stored on the layout element and mirrored to the library; spreadsheets without the column leave both unchanged
+		if 'ul_extract_used' in headers:
+			ul_extract_used = value_convert_or_none(arg_array[headers.index('ul_extract_used')], float)
+			self.ul_extract_used = ul_extract_used
+			library.ul_extract_used = ul_extract_used
+			self.save(save_user=user)
 		try:
 			p5_str = arg_array[headers.index('p5_index')]
 			if not p5_str.endswith('ss'):
