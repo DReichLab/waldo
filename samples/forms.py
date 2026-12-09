@@ -607,12 +607,16 @@ class BarcodeSelect(ModelChoiceField):
 			
 class LibraryForm(UserModelForm):
 	well_position = forms.CharField(disabled=True)
+	# stored on the LibraryBatchLayout, not the Library (deliberately not in Meta.fields, so Library.ul_extract_used is untouched)
+	ul_extract_used = forms.FloatField(required=False, label='Ul extract used', min_value=0)
 	# single-stranded libraries have indices
 	p5_index = BarcodeSelect(queryset=P5_Index.objects.filter(sequence__length=8, reich_lab_default=True))
 	p7_index = BarcodeSelect(queryset=P7_Index.objects.filter(sequence__length=8, reich_lab_default=True))
 	# double-stranded libraries have barcodes
 	p5_barcode = BarcodeSelect(queryset=Barcode.objects.all())
 	p7_barcode = BarcodeSelect(queryset=Barcode.objects.all())
+	
+	field_order = ['well_position', 'reich_lab_library_id', 'ul_extract_used']
 	
 	class Meta:
 		model = Library
@@ -629,6 +633,17 @@ class LibraryForm(UserModelForm):
 		if self.instance:
 			layout_element = self.instance.librarybatchlayout
 			self.initial['well_position'] = str(layout_element)
+			self.initial['ul_extract_used'] = layout_element.ul_extract_used
+	
+	def save(self, commit=True):
+		library = super().save(commit=commit)
+		if 'ul_extract_used' in self.changed_data:
+			layout_element = library.librarybatchlayout
+			layout_element.ul_extract_used = self.cleaned_data['ul_extract_used']
+			layout_element.save_user = self.user
+			if commit:
+				layout_element.save()
+		return library
 
 
 LibraryFormset = modelformset_factory(Library, form=LibraryForm, extra=0)
